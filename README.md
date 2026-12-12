@@ -141,3 +141,7 @@ Xuất PDF cần `python3-reportlab` và `fonts-dejavu-core` (file `.deb` tự c
 
 Elitech, ElitechLog và GSP-6 là tên của chủ sở hữu tương ứng; dự án này không
 liên kết với họ.
+
+## Giấy phép
+
+[MIT](LICENSE).
