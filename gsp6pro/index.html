@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSP-6 Pro</title>
+<style>
+  :root { --bg:#eceef3; --card:#f7f8fa; --field:#fff; --ink:#1c2430; --mut:#6b7482; --line:#dde1e8;
+          --c1:#3b78d8; --c2:#17a05e; --c3:#a44fd1; --c4:#d1477a; --c5:#0e9bb0; --c6:#8a7a12;
+          --lim:#e8760c; --acc:#e8760c; --btn:#3b78d8; --bad:#d12f2f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151a; --card:#1a1f27; --field:#242a34; --ink:#e6e9ee; --mut:#98a2b1; --line:#303845;
+            --c1:#6aa3ff; --c2:#4ccf8f; --c3:#c58cf0; --c4:#ff7ca8; --c5:#4fd0e3; --c6:#d5c252;
+            --lim:#ff9d42; --acc:#ff9d42; --btn:#3b78d8; --bad:#ff7070; color-scheme:dark; }
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.45 system-ui,sans-serif;
+         display:flex; flex-direction:column; }
+  [hidden] { display:none !important; }
+  button, input, select { font:inherit; color:var(--ink); }
+  button { padding:7px 16px; border-radius:6px; border:1px solid var(--line); background:var(--field); cursor:pointer; }
+  button.primary { background:var(--btn); border-color:var(--btn); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  input, select { width:100%; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--field); }
+  input[type=radio], input[type=checkbox] { width:auto; }
+  input:disabled, select:disabled { opacity:.5; }
+
+  header { display:flex; align-items:center; gap:24px; padding:6px 16px; background:var(--card); border-bottom:1px solid var(--line); }
+  .brand { font-size:19px; font-weight:700; width:190px; }
+  nav { display:flex; gap:6px; margin:0 auto; }
+  nav button { display:flex; flex-direction:column; align-items:center; gap:2px; border:0; background:none; min-width:84px; padding:4px 10px; }
+  nav button svg { width:22px; height:22px; fill:none; stroke:var(--mut); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  nav button[aria-current=true] { color:var(--acc); }
+  nav button[aria-current=true] svg { stroke:var(--acc); }
+  header > .spacer { width:190px; }
+
+  .layout { flex:1; min-height:0; display:grid; grid-template-columns:200px 1fr 210px; gap:8px; padding:8px; }
+  .panel { background:var(--card); border-radius:8px; padding:12px; min-height:0; min-width:0; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+  main.wide { grid-column:2 / -1; }
+  .device { width:64px; margin:0 auto 4px; flex:none; }
+  dl { margin:0; }
+  dl div { margin-bottom:6px; overflow-wrap:anywhere; }
+  dt { display:inline; color:var(--mut); }
+  dt::after { content:": "; }
+  dd { display:inline; margin:0; }
+  .alarm { color:var(--bad); font-weight:600; }
+  .note { color:var(--mut); margin:0; }
+  .side-actions { margin-top:auto; display:grid; grid-template-columns:1fr 1fr; gap:6px; flex:none; }
+  .side-actions button { padding:7px 4px; }
+  .side-actions .full { grid-column:1/-1; }
+  h2 { font-size:15px; margin:0 0 4px; }
+  h3 { font-size:14px; margin:12px 0 8px; }
+
+  .tabs { display:flex; gap:18px; border-bottom:1px solid var(--line); flex:none; }
+  .tabs button { border:0; border-bottom:2px solid transparent; background:none; border-radius:0; padding:4px 2px; color:var(--mut); }
+  .tabs button[aria-selected=true] { color:var(--acc); border-color:var(--acc); }
+  .tools { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; flex:none; }
+  .tools button { padding:2px 10px; }
+  .tools select { width:auto; padding:2px 6px; }
+  .legend { display:flex; gap:4px 16px; flex-wrap:wrap; flex:none; }
+  .legend i { display:inline-block; width:14px; height:8px; margin-right:6px; }
+  .chart { flex:1; min-height:220px; position:relative; cursor:crosshair; touch-action:none; }
+  .chart svg { position:absolute; inset:0; }
+  .chart text { fill:var(--mut); font-size:11px; }
+  .tip { position:absolute; top:12px; pointer-events:none; background:var(--field); border:1px solid var(--c1); border-radius:4px; padding:4px 8px; white-space:pre; }
+  .table { flex:1; min-height:220px; overflow:auto; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:center; padding:4px 8px; border-bottom:1px solid var(--line); }
+  th { position:sticky; top:0; background:var(--card); }
+  td.alarm { font-weight:400; }
+  td button { padding:2px 10px; margin:0 2px; }
+  td input[type=text] { min-width:120px; padding:2px 6px; }
+  .actions { display:flex; justify-content:center; gap:10px; flex:none; flex-wrap:wrap; padding-top:4px; }
+  .empty { margin:auto; color:var(--mut); text-align:center; white-space:pre-wrap; }
+
+  .form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px 16px; }
+  label > span { display:block; color:var(--mut); margin-bottom:2px; }
+  summary { cursor:pointer; margin:12px 0 8px; font-weight:700; }
+  .help { max-width:720px; }
+  code { background:var(--field); padding:1px 5px; border-radius:4px; user-select:all; }
+
+  #status { padding:4px 16px; background:var(--card); border-top:1px solid var(--line); white-space:pre-wrap; max-height:30vh; overflow:auto; }
+  #status.bad { color:var(--bad); }
+  dialog { border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); min-width:320px; padding:18px; }
+  dialog::backdrop { background:rgb(0 0 0 / .3); }
+  progress { width:100%; height:18px; }
+
+  @media (max-width:900px) {
+    .layout { grid-template-columns:1fr; overflow:auto; }
+    .panel { overflow:visible; min-height:auto; }
+    main.wide { grid-column:auto; }
+    .brand, header > .spacer, .device { display:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">GSP-6 Pro</div>
+  <nav>
+    <button data-page="summary" aria-current="true"><svg viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-5 3 3 5-7"/></svg>Tổng quan</button>
+    <button data-page="history"><svg viewBox="0 0 24 24"><path d="M12 7v5l4 2M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/></svg>Lịch sử</button>
+    <button data-page="config"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Cài đặt</button>
+    <button data-page="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17v.2"/></svg>Trợ giúp</button>
+  </nav>
+  <div class="spacer"></div>
+</header>
+
+<div class="layout">
+  <aside class="panel">
+    <svg class="device" viewBox="0 0 60 92" aria-hidden="true">
+      <rect x="6" y="2" width="48" height="88" rx="9" fill="var(--field)" stroke="var(--mut)"/>
+      <rect x="12" y="14" width="36" height="30" rx="3" fill="#cfe3d8"/>
+      <path d="M16 36l7-7 6 4 9-11 6 6" fill="none" stroke="#1c6b53" stroke-width="2.5"/>
+      <circle cx="30" cy="66" r="9" fill="var(--acc)"/>
+    </svg>
+    <p class="note" id="source"></p>
+    <dl id="device"></dl>
+    <div class="side-actions">
+      <button id="stop" disabled>Dừng ghi</button>
+      <button id="reload">Tải lại</button>
+      <button id="reset" class="full" disabled title="Đồng bộ giờ máy tính, xoá dữ liệu trong máy">Đặt lại nhanh</button>
+    </div>
+  </aside>
+
+  <main class="panel" id="page-summary">
+    <div class="tabs" id="views">
+      <button data-view="graph" aria-selected="true">Đồ thị</button>
+      <button data-view="list" aria-selected="false">Bảng</button>
+      <button data-view="stats" aria-selected="false">Thống kê</button>
+    </div>
+    <div class="empty" id="empty">Chưa có dữ liệu.</div>
+    <div class="tools" data-show="graph">
+      <span><button id="fit" title="Xem toàn bộ">⟷</button> <button id="zoomIn" title="Phóng to">+</button> <button id="zoomOut" title="Thu nhỏ">−</button></span>
+      <label>Trục X <select id="xmode"><option value="time">Thời gian</option><option value="index">Số thứ tự</option></select></label>
+      <span id="sensors"></span>
+    </div>
+    <div class="legend" data-show="graph" id="legend"></div>
+    <div class="chart" data-show="graph" id="chart"></div>
+    <div class="table" data-show="list"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+    <p class="note" id="more" data-show="list"></p>
+    <div class="table" data-show="stats" id="stats"></div>
+    <div class="actions">
+      <button data-export="pdf" class="primary" disabled>Báo cáo PDF</button>
+      <button data-export="xlsx" disabled>Excel</button>
+      <button data-export="csv" disabled>CSV</button>
+      <button data-export="txt" disabled>TXT</button>
+      <button id="filter" disabled>Lọc dữ liệu</button>
+    </div>
+  </main>
+
+  <main class="panel wide" id="page-history" hidden>
+    <div class="empty" id="noHistory">Chưa lưu lần tải nào. Mỗi lần đọc dữ liệu từ máy sẽ được lưu ở đây.</div>
+    <div class="table" id="historyBox"><table>
+      <thead><tr><th></th><th>Serial</th><th>Tên máy</th><th>Từ</th><th>Đến</th><th>Số mẫu</th><th>Cao nhất</th><th>Ghi chú</th><th></th></tr></thead>
+      <tbody id="history"></tbody>
+    </table></div>
+    <div class="actions"><button class="primary" id="compare" disabled>So sánh các dòng đã chọn</button></div>
+    <div class="tools" id="compareTools" hidden>
+      <label>Kênh <select id="compareChannel"><option value="1">Kênh 1</option><option value="2">Kênh 2</option></select></label>
+      <label>Trục X <select id="compareX"><option value="elapsed">Tính từ mẫu đầu</option><option value="time">Thời gian thực</option></select></label>
+      <button id="compareClose">Đóng so sánh</button>
+    </div>
+    <div class="legend" id="compareLegend" hidden></div>
+    <div class="chart" id="compareChart" hidden></div>
+  </main>
+
+  <main class="panel" id="page-config" hidden>
+    <p class="empty" id="noDevice">Cắm máy rồi bấm Tải lại để xem và đổi cài đặt.</p>
+    <form id="form" hidden>
+      <div class="tools">
+        <button type="button" id="templateLoad">Nạp mẫu…</button>
+        <button type="button" id="templateSave">Lưu mẫu…</button>
+        <input type="file" id="templateFile" accept=".json,application/json" hidden>
+      </div>
+      <h3>Chung</h3>
+      <div class="form-grid">
+        <label><span>Tên máy</span><input name="name" maxlength="25"></label>
+        <label><span>Mô tả chuyến (không dấu)</span><input name="description" maxlength="100" pattern="[ -~]*"></label>
+        <label><span>Chu kỳ ghi (giây)</span><input name="interval" type="number" min="10" max="86400" step="10" required></label>
+        <label><span>Đơn vị nhiệt độ</span><select name="unit"><option value="C">°C</option><option value="F">°F</option></select></label>
+        <label id="sensorField"><span>Loại đầu dò</span><select name="sensor_type"></select></label>
+      </div>
+      <h3>Khởi động và dừng</h3>
+      <div class="form-grid">
+        <label><span>Khởi động</span><select name="start_mode"><option value="button">Bấm nút</option><option value="now">Ghi ngay</option><option value="timed">Hẹn giờ</option></select></label>
+        <label><span>Giờ bắt đầu ghi</span><input name="start_at" type="datetime-local"></label>
+        <label><span>Trễ sau khi bấm nút (giây)</span><input name="delay" type="number" min="0" max="43200" step="10" required></label>
+        <label><span>Dừng bằng nút</span><select name="stop_button"><option value="true">Cho phép</option><option value="false">Không</option></select></label>
+        <label><span>Ghi vòng khi đầy</span><select name="circular"><option value="false">Không</option><option value="true">Có</option></select></label>
+      </div>
+      <h3>Ngưỡng báo động <small class="note">(để trống là tắt)</small></h3>
+      <div class="form-grid">
+        <label><span>Nhiệt độ cao</span><input name="temp_high" type="number" step="0.1"></label>
+        <label><span>Nhiệt độ thấp</span><input name="temp_low" type="number" step="0.1"></label>
+        <label class="humidity"><span>Độ ẩm cao (%RH)</span><input name="hum_high" type="number" step="0.1" min="0" max="100"></label>
+        <label class="humidity"><span>Độ ẩm thấp (%RH)</span><input name="hum_low" type="number" step="0.1" min="0" max="100"></label>
+        <label><span>Ghi mỗi phút khi vượt ngưỡng</span><select name="shorten_on_alarm"><option value="false">Tắt</option><option value="true">Bật</option></select></label>
+      </div>
+      <h3>Âm thanh và màn hình</h3>
+      <div class="form-grid">
+        <label><span>Còi báo động</span><select name="buzzer"><option value="0">Tắt</option><option value="3">3 tiếng</option><option value="10">10 tiếng</option></select></label>
+        <label><span>Lặp lại còi sau</span><select name="buzzer_interval"><option value="5">5 phút</option><option value="10">10 phút</option><option value="20">20 phút</option><option value="30">30 phút</option></select></label>
+        <label><span>Tiếng bấm nút</span><select name="key_tone"><option value="true">Bật</option><option value="false">Tắt</option></select></label>
+        <label><span>Màn hình sáng</span><select name="display_time"><option value="15">15 giây</option><option value="30">30 giây</option><option value="45">45 giây</option><option value="60">60 giây</option><option value="0">Luôn sáng</option></select></label>
+        <label><span>Cao/thấp nhất trên màn hình (số ngày, 0 = từ đầu)</span><input name="max_min_days" type="number" min="0" max="15" step="1" required></label>
+      </div>
+      <details>
+        <summary>Hiệu chỉnh đầu dò (nâng cao)</summary>
+        <p class="note">Chỉ đổi khi bạn đã so với thiết bị chuẩn. Giá trị này được cộng vào mọi số đo sau đó.</p>
+        <div class="form-grid">
+          <label><span>Bù nhiệt độ (-5 … 5)</span><input name="cal_temp" type="number" min="-5" max="5" step="0.1" required></label>
+          <label class="humidity"><span>Bù độ ẩm (-20 … 20)</span><input name="cal_hum" type="number" min="-20" max="20" step="0.1" required></label>
+        </div>
+      </details>
+      <p class="alarm">Lưu cài đặt sẽ đồng bộ giờ và xoá toàn bộ dữ liệu trong máy. Phần mềm tự sao lưu trước.</p>
+      <div class="actions"><button class="primary" id="save" disabled>Lưu cài đặt vào máy</button></div>
+    </form>
+  </main>
+
+  <main class="panel wide" id="page-help" hidden>
+    <div class="help">
+      <h2>Cách dùng</h2>
+      <ol>
+        <li>Cắm máy bằng cáp USB (loại có truyền dữ liệu). Ứng dụng tự đọc khi thấy máy.</li>
+        <li><b>Tổng quan</b>: xem đồ thị, bảng, thống kê; xuất PDF, Excel, CSV, TXT.</li>
+        <li><b>Lịch sử</b>: mọi lần tải đều được lưu lại. Mở lại, ghi chú, hoặc chọn 2–6 dòng để so sánh.</li>
+        <li><b>Cài đặt</b>: đổi tham số ghi. <span class="alarm">Thao tác này xoá dữ liệu trong máy.</span> Nếu máy đang ghi phải bấm Dừng ghi trước.</li>
+      </ol>
+      <h3>Không thấy máy</h3>
+      <p>Mở terminal, chạy <code>gsp6 doctor</code>. Nếu dùng WSL thì phải chuyển cổng USB vào WSL bằng <code>usbipd</code>; lệnh trên sẽ in các bước.</p>
+      <h3>MKT là gì</h3>
+      <p>Nhiệt độ động học trung bình: một nhiệt độ cố định gây mức phân huỷ tương đương cả quá trình dao động, hay dùng khi bảo quản thuốc (ΔH = 83,144 kJ/mol).</p>
+      <h3>Lưu ý</h3>
+      <p class="note">Đây là phần mềm không chính thức, không phải của Elitech. Không có nâng cấp firmware và không có chữ ký điện tử theo 21 CFR Part 11.</p>
+    </div>
+  </main>
+
+  <aside class="panel" id="side">
+    <h2>Tóm tắt</h2>
+    <dl id="summary"></dl>
+  </aside>
+</div>
+<div id="status" role="status" hidden></div>
+
+<dialog id="busy"><p id="busyText"></p><progress id="bar"></progress><p id="busyCount"></p></dialog>
+<dialog id="filterBox">
+  <h2>Lọc dữ liệu</h2>
+  <p><label><span>Từ</span><input type="datetime-local" id="from"></label></p>
+  <p><label><span>Đến</span><input type="datetime-local" id="to"></label></p>
+  <div class="actions"><button class="primary" id="apply">Áp dụng</button><button id="clear">Bỏ lọc</button><button id="cancel">Đóng</button></div>
+</dialog>
+
+<script>
+"use strict";
+const TOKEN = "__TOKEN__";
+const MAX_ROWS = 2000;
+const MAX_COMPARE = 6;
+const START = { now: "Ghi ngay", button: "Bấm nút", timed: "Hẹn giờ" };
+const BATTERY = { 0: 10, 1: 10, 2: 20, 3: 40, 4: 100 };
+const BOOLEANS = ["stop_button", "circular", "shorten_on_alarm", "key_tone"];
+const NUMBERS = ["interval", "delay", "temp_high", "temp_low", "hum_high", "hum_low", "cal_temp", "cal_hum",
+                 "buzzer", "buzzer_interval", "display_time", "max_min_days", "sensor_type"];
+const $ = id => document.getElementById(id);
+const all = selector => document.querySelectorAll(selector);
+
+let device = null;   // cấu hình của máy đang cắm
+let data = null;     // bộ dữ liệu đang xem: {id, config, columns, records, analysis, live}
+let shown = [];      // bản ghi sau khi lọc
+let analysis = null; // thống kê của `shown`
+let range = { from: "", to: "" };
+let channel = "both";
+let tab = "graph";
+let page = "summary";
+let busy = false;
+let compared = [];   // các bộ dữ liệu đang so sánh
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function say(text, bad) { const s = $("status"); s.textContent = text; s.hidden = !text; s.className = bad ? "bad" : ""; }
+
+async function api(path, body) {
+  const res = await fetch("/api/" + path, {
+    method: "POST",
+    headers: { "X-Token": TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  const result = await res.json();
+  if (!res.ok) throw new Error(result.error);
+  return result;
+}
+
+// Chạy một việc có hộp tiến trình. Trả về false nếu lỗi.
+async function run(label, task) {
+  busy = true;
+  $("busyText").textContent = label;
+  $("busyCount").textContent = "";
+  $("bar").removeAttribute("value");
+  $("busy").showModal();
+  say("");
+  const timer = setInterval(async () => {
+    const p = await api("progress").catch(() => null);
+    if (!p || !p.total) return;
+    $("bar").max = p.total; $("bar").value = p.done;
+    $("busyCount").textContent = `${p.done} / ${p.total} mẫu`;
+  }, 400);
+  try { await task(); return true; }
+  catch (error) { say(error.message, true); return false; }
+  finally { clearInterval(timer); $("busy").close(); busy = false; }
+}
+$("busy").addEventListener("cancel", event => event.preventDefault());
+const quietly = promise => promise.catch(error => say(error.message, true));
+
+function pairs(box, items) {
+  box.replaceChildren(...items.map(([label, value, className]) => {
+    const div = el("div");
+    div.append(el("dt", label), el("dd", value === null || value === undefined || value === "" ? "--" : String(value), className));
+    return div;
+  }));
+}
+function legendItem(color, text) {
+  const s = el("span"), i = el("i");
+  i.style.background = color;
+  s.append(i, text);
+  return s;
+}
+
+// --- đồ thị dùng chung ---
+const two = n => String(n).padStart(2, "0");
+function duration(ms) {
+  const s = Math.round(ms / 1000), days = Math.floor(s / 86400);
+  return (days ? days + " ngày " : "") + `${two(Math.floor(s / 3600) % 24)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}
+const X_LABEL = {
+  time: x => { const d = new Date(x); return [`${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`,
+                                              `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`]; },
+  elapsed: x => [duration(x)],
+  index: x => ["#" + Math.round(x)],
+};
+
+// series: {name, color, right, limits, limitColor, points: [[x, y, ghi chú]] tăng dần theo x}
+class Chart {
+  constructor(box) {
+    this.box = box;
+    this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    this.tip = el("div", undefined, "tip");
+    this.tip.hidden = true;
+    box.append(this.svg, this.tip);
+    this.series = [];
+    this.mode = "time";
+    this.view = null;
+    this.drag = null;
+    box.addEventListener("wheel", event => {
+      if (!this.scale) return;
+      event.preventDefault();
+      this.zoom(event.deltaY < 0 ? 0.8 : 1.25, this.scale.value(this.offset(event)));
+    }, { passive: false });
+    box.onpointerdown = event => { if (this.view) { this.drag = [event.clientX, ...this.view]; box.setPointerCapture(event.pointerId); } };
+    box.onpointerup = box.onpointercancel = () => this.drag = null;
+    box.onpointerleave = () => { this.tip.hidden = true; this.scale?.cursor.setAttribute("visibility", "hidden"); };
+    box.onpointermove = event => this.hover(event);
+    new ResizeObserver(() => this.draw()).observe(box);
+  }
+  offset(event) { return event.clientX - this.box.getBoundingClientRect().left; }
+  set(series, mode) {
+    this.series = series.filter(s => s.points.length);
+    this.mode = mode;
+    this.fit();
+  }
+  extent() {
+    return [Math.min(...this.series.map(s => s.points[0][0])),
+            Math.max(...this.series.map(s => s.points[s.points.length - 1][0]))];
+  }
+  fit() {
+    if (!this.series.length) { this.view = null; return this.draw(); }
+    const [a, b] = this.extent(), pad = this.mode === "index" ? 1 : 60000;
+    this.view = b > a ? [a, b] : [a - pad, a + pad];
+    this.draw();
+  }
+  setView(a, b) {
+    if (!this.series.length) return;
+    const [min, max] = this.extent();
+    if (b - a >= max - min) return this.fit();
+    const width = Math.max(b - a, this.mode === "index" ? 5 : 30000);
+    a = Math.min(Math.max(a, min), max - width);
+    this.view = [a, a + width];
+    this.draw();
+  }
+  zoom(factor, center) {
+    if (!this.view) return;
+    const [a, b] = this.view;
+    center ??= (a + b) / 2;
+    this.setView(center - (center - a) * factor, center + (b - center) * factor);
+  }
+  draw() {
+    const svg = this.svg;
+    svg.replaceChildren();
+    this.tip.hidden = true;
+    this.scale = null;
+    const W = this.box.clientWidth, H = this.box.clientHeight;
+    if (!this.view || W < 100 || H < 100) return;
+    svg.setAttribute("width", W); svg.setAttribute("height", H);
+    const make = (tag, attrs, text) => {
+      const node = document.createElementNS(svg.namespaceURI, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    const add = (tag, attrs, text) => svg.appendChild(make(tag, attrs, text));
+    const L = 48, R = this.series.some(s => s.right) ? 48 : 12, T = 8, B = 34;
+    const [a, b] = this.view;
+    const x = v => L + (v - a) / (b - a) * (W - L - R);
+
+    const axis = right => {
+      const own = this.series.filter(s => !!s.right === right);
+      let lo = Infinity, hi = -Infinity;
+      const see = v => { if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } };
+      for (const s of own) {
+        s.limits.forEach(see);
+        for (const p of s.points) if (p[0] >= a && p[0] <= b) see(p[1]);
+      }
+      if (lo > hi) return null;
+      const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+      return { lo, hi, y: v => T + (hi - v) / (hi - lo) * (H - T - B) };
+    };
+    const left = axis(false), right = axis(true);
+
+    const clipId = this.box.id + "-clip";
+    add("clipPath", { id: clipId }).appendChild(make("rect", { x: L, y: T, width: W - L - R, height: H - T - B }));
+    for (let i = 0; i <= 5; i++) {
+      const py = T + (H - T - B) * i / 5;
+      add("line", { x1: L, x2: W - R, y1: py, y2: py, stroke: "var(--line)" });
+      for (const [ax, px, anchor] of [[left, L - 6, "end"], [right, W - R + 6, "start"]]) {
+        if (ax) add("text", { x: px, y: py + 4, "text-anchor": anchor }, (ax.hi - (ax.hi - ax.lo) * i / 5).toFixed(1));
+      }
+    }
+    const ticks = Math.max(2, Math.floor((W - L - R) / (this.mode === "elapsed" ? 180 : 130)));
+    for (let i = 0; i <= ticks; i++) {
+      const v = a + (b - a) * i / ticks;
+      const anchor = i === 0 ? "start" : i === ticks ? "end" : "middle";
+      X_LABEL[this.mode](v).forEach((line, n) => add("text", { x: x(v), y: H - 18 + n * 13, "text-anchor": anchor }, line));
+    }
+
+    for (const s of this.series) {
+      const ax = s.right ? right : left;
+      if (!ax) continue;
+      for (const v of s.limits) {
+        add("line", { x1: L, x2: W - R, y1: ax.y(v), y2: ax.y(v), stroke: s.limitColor || "var(--lim)", "stroke-dasharray": "6 4", opacity: 0.7 });
+      }
+      // Lấy thêm một điểm mỗi bên để đường không bị đứt ở mép.
+      const first = s.points.findIndex(p => p[0] >= a), last = s.points.findLastIndex(p => p[0] <= b);
+      if (first < 0 || last < 0) continue;
+      const points = s.points.slice(Math.max(0, first - 1), last + 2);
+      // Mỗi cột ngang giữ cả điểm thấp nhất và cao nhất để không mất đỉnh.
+      const step = Math.max(1, Math.ceil(points.length / (W - L - R)));
+      let path = "", pen = "M";
+      for (let i = 0; i < points.length; i += step) {
+        const chunk = points.slice(i, i + step).filter(p => p[1] !== null);
+        if (!chunk.length) { pen = "M"; continue; }
+        const min = chunk.reduce((m, p) => p[1] < m[1] ? p : m), max = chunk.reduce((m, p) => p[1] > m[1] ? p : m);
+        for (const p of min === max ? [min] : [min, max].sort((p, q) => p[0] - q[0])) {
+          path += `${pen}${x(p[0]).toFixed(1)} ${ax.y(p[1]).toFixed(1)} `; pen = "L";
+        }
+      }
+      add("path", { d: path, fill: "none", stroke: s.color, "stroke-width": 1.5, "stroke-linejoin": "round", "clip-path": `url(#${clipId})` });
+    }
+    const cursor = add("line", { y1: T, y2: H - B, stroke: "var(--c1)", visibility: "hidden" });
+    this.scale = { x, cursor, L, R, W, value: px => a + (px - L) / (W - L - R) * (b - a) };
+  }
+  hover(event) {
+    const scale = this.scale;
+    if (!scale) return;
+    if (this.drag) {
+      const [start, a, b] = this.drag;
+      const shift = (start - event.clientX) / (scale.W - scale.L - scale.R) * (b - a);
+      return this.setView(a + shift, b + shift);
+    }
+    const target = scale.value(this.offset(event));
+    const near = this.series.map(s => {
+      let lo = 0, hi = s.points.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (s.points[mid][0] < target) lo = mid + 1; else hi = mid; }
+      const p = lo > 0 && target - s.points[lo - 1][0] < s.points[lo][0] - target ? s.points[lo - 1] : s.points[lo];
+      return [s, p];
+    });
+    if (!near.length) return;
+    const closest = near.reduce((m, n) => Math.abs(n[1][0] - target) < Math.abs(m[1][0] - target) ? n : m)[1];
+    const px = scale.x(closest[0]);
+    scale.cursor.setAttribute("x1", px); scale.cursor.setAttribute("x2", px);
+    scale.cursor.setAttribute("visibility", "visible");
+    this.tip.textContent = [
+      X_LABEL[this.mode](closest[0]).join(" "),
+      ...near.map(([s, p]) => `${s.name}: ${p[1] ?? "--"}`),
+      closest[2],
+    ].filter(Boolean).join("\n");
+    this.tip.hidden = false;
+    this.tip.style.left = Math.max(0, Math.min(px + 10, scale.W - this.tip.offsetWidth - 4)) + "px";
+  }
+}
+const mainChart = new Chart($("chart"));
+const compareChart = new Chart($("compareChart"));
+$("fit").onclick = () => mainChart.fit();
+$("zoomIn").onclick = () => mainChart.zoom(0.5);
+$("zoomOut").onclick = () => mainChart.zoom(2);
+$("xmode").onchange = () => renderChart();
+
+// --- dữ liệu đang xem ---
+const isHumidity = (config, column) => column === 2 && config.channels === "th";
+const unitOf = (config, column) => isHumidity(config, column) ? "%" : config.unit;
+function limitsOf(config, column) {
+  const values = isHumidity(config, column) ? [config.hum_high, config.hum_low] : [config.temp_high, config.temp_low];
+  return values.filter(v => v !== null);
+}
+function isAlarm(value, column) {
+  if (value === null) return false;
+  const c = data.config;
+  const [high, low] = isHumidity(c, column) ? [c.hum_high, c.hum_low] : [c.temp_high, c.temp_low];
+  return (high !== null && value > high) || (low !== null && value < low);
+}
+const visibleColumns = () => !data ? [] :
+  data.columns.map((_, i) => i + 1).filter(i => channel === "both" || channel === String(i));
+
+function renderPanels() {
+  const c = data?.config ?? device;
+  $("source").textContent = !data ? "" : data.live ? "Dữ liệu từ máy đang cắm" : "Đang xem dữ liệu đã lưu";
+  if (!c) { pairs($("device"), [["Model", null]]); pairs($("summary"), []); }
+  else {
+    const extremes = (data?.columns ?? []).flatMap((name, i) => {
+      const s = analysis?.["value" + (i + 1)];
+      return s ? [[name, `${s.min} → ${s.max}${unitOf(c, i + 1)}`]] : [];
+    });
+    const alarm = analysis?.alarms.some(a => a.events);
+    pairs($("device"), [
+      ["Model", c.model], ["S/N", c.serial], ["Giờ máy", c.device_time],
+      ["Pin", BATTERY[c.battery_level] ? "khoảng " + BATTERY[c.battery_level] + "%" : c.battery_level],
+      ["Trạng thái", c.state], ["Số điểm", `${c.record_count} / ${c.capacity}`],
+      ["Điểm đầu", shown[0]?.[0]], ["Điểm cuối", shown[shown.length - 1]?.[0]],
+      ...extremes,
+      ["Báo động", analysis?.count ? (alarm ? "Có vượt ngưỡng" : "Không") : null, alarm ? "alarm" : ""],
+    ]);
+    const limit = (v, u) => v === null ? "tắt" : v + u;
+    pairs($("summary"), [
+      ["Tên máy", c.name], ["Mô tả", c.description], ["Khởi động", START[c.start_mode]],
+      ...(c.start_mode === "timed" ? [["Giờ hẹn", c.start_at]] : []),
+      ["Trễ khởi động", c.delay + " giây"], ["Chu kỳ ghi", c.interval + " giây"],
+      ["Ghi mỗi phút khi vượt", c.shorten_on_alarm ? "Bật" : "Tắt"],
+      ["Dừng bằng nút", c.stop_button ? "Có" : "Không"], ["Ghi vòng", c.circular ? "Có" : "Không"],
+      ["Còi", c.buzzer ? `${c.buzzer} tiếng / ${c.buzzer_interval} phút` : "Tắt"],
+      ["Đầu dò", c.sensor], ["Đơn vị", c.unit], ["Firmware", c.firmware],
+      ["Ngưỡng nhiệt cao", limit(c.temp_high, c.unit)], ["Ngưỡng nhiệt thấp", limit(c.temp_low, c.unit)],
+      ...(c.channels === "th" ? [["Ngưỡng ẩm cao", limit(c.hum_high, "%")], ["Ngưỡng ẩm thấp", limit(c.hum_low, "%")]] : []),
+      ["Mã chuyến", c.trip_number],
+    ]);
+  }
+  $("stop").disabled = !device || device.state_code !== 7;
+  $("reset").disabled = $("save").disabled = !device || !device.writable;
+}
+
+function renderChart() {
+  const c = data?.config, columns = visibleColumns(), mode = $("xmode").value;
+  // Độ ẩm dùng trục phải; hai kênh nhiệt dùng chung trục trái.
+  mainChart.set(columns.map(column => ({
+    name: data.columns[column - 1],
+    color: `var(--c${column})`,
+    right: columns.length === 2 && isHumidity(c, column),
+    limits: limitsOf(c, column),
+    limitColor: columns.length === 2 && column === 2 ? "var(--c2)" : "var(--lim)",
+    points: shown.map((r, i) => [mode === "index" ? i + 1 : r[4], r[column], r[3]]),
+  })), mode);
+  const items = columns.map(i => legendItem(`var(--c${i})`, data.columns[i - 1]));
+  if (columns.some(i => limitsOf(c, i).length)) items.push(legendItem("var(--lim)", "Ngưỡng"));
+  $("legend").replaceChildren(...items);
+}
+
+function renderSensors() {
+  const columns = data?.columns ?? [];
+  const options = columns.length > 1 ? [["both", "Cả hai"], ...columns.map((n, i) => [String(i + 1), n])] : [];
+  if (!options.some(([v]) => v === channel)) channel = "both";
+  $("sensors").replaceChildren(...options.map(([value, text]) => {
+    const label = el("label"), radio = el("input");
+    radio.type = "radio"; radio.name = "channel"; radio.checked = value === channel;
+    radio.onchange = () => { channel = value; renderChart(); };
+    label.append(radio, " " + text + " ");
+    return label;
+  }));
+}
+
+function table(head, rows) {
+  const t = el("table"), thead = el("thead"), tbody = el("tbody"), tr = el("tr");
+  head.forEach(name => tr.append(el("th", name)));
+  thead.append(tr);
+  for (const [cells, className] of rows) {
+    const row = el("tr", undefined, className);
+    cells.forEach(value => row.append(el("td", value ?? "--")));
+    tbody.append(row);
+  }
+  t.append(thead, tbody);
+  return t;
+}
+
+function renderStats() {
+  if (!analysis?.count) return $("stats").replaceChildren();
+  const c = data.config;
+  const channels = data.columns.map((name, i) => {
+    const s = analysis["value" + (i + 1)], mkt = isHumidity(c, i + 1) ? null : analysis.mkt[i];
+    return [[name, s?.min, s?.max, s?.avg, mkt === null || mkt === undefined ? null : `${mkt} ${c.unit}`]];
+  });
+  const alarms = analysis.alarms.map(a =>
+    [[a.label, a.limit, a.events, duration(a.seconds * 1000), a.first, a.extreme], a.events ? "alarm" : ""]);
+  $("stats").replaceChildren(
+    el("p", `${analysis.count} mẫu, từ ${analysis.from} đến ${analysis.to} (${analysis.elapsed})`),
+    table(["Kênh", "Thấp nhất", "Cao nhất", "Trung bình", "MKT"], channels),
+    el("h3", "Báo động"),
+    alarms.length
+      ? table(["Loại", "Ngưỡng", "Số đợt", "Tổng thời gian", "Lần đầu", "Cực trị"], alarms)
+      : el("p", "Máy không đặt ngưỡng báo động.", "note"),
+  );
+}
+
+function renderTable() {
+  const head = el("tr");
+  for (const name of ["STT", "Thời gian", ...(data?.columns ?? []), "Ghi chú"]) head.append(el("th", name));
+  $("head").replaceChildren(head);
+  const offset = Math.max(0, shown.length - MAX_ROWS);
+  $("rows").replaceChildren(...shown.slice(offset).map((r, n) => {
+    const tr = el("tr");
+    tr.append(el("td", offset + n + 1), el("td", r[0]));
+    data.columns.forEach((_, i) => tr.append(el("td", r[i + 1] ?? "--", isAlarm(r[i + 1], i + 1) ? "alarm" : "")));
+    tr.append(el("td", r[3]));
+    return tr;
+  }));
+  $("more").textContent = offset ? `Bảng chỉ hiện ${MAX_ROWS} mẫu mới nhất. File xuất ra có đủ ${shown.length} mẫu.` : "";
+}
+
+function showView() {
+  const has = shown.length > 0;
+  $("empty").hidden = has;
+  $("empty").textContent = data?.records.length ? "Không có mẫu nào trong khoảng đã lọc." : "Chưa có dữ liệu.";
+  all("[data-show]").forEach(node => node.hidden = !has || node.dataset.show !== tab);
+  if (has && tab === "graph") mainChart.draw();
+}
+
+function applyData() {
+  const records = data?.records ?? [];
+  shown = records.filter(r => (!range.from || r[0] >= range.from) && (!range.to || r[0] <= range.to + "~"));
+  all("[data-export]").forEach(button => button.disabled = !shown.length);
+  $("filter").disabled = !records.length;
+  $("filter").textContent = range.from || range.to ? "Lọc dữ liệu (đang bật)" : "Lọc dữ liệu";
+  renderPanels(); renderTable(); renderStats(); showView(); renderChart();
+}
+
+async function setRange(next) {
+  range = next;
+  analysis = !range.from && !range.to ? data.analysis : await api("analyze", { id: data.id, ...range });
+  applyData();
+}
+
+function prepare(result, live) {
+  return { ...result, live, records: result.records.map(r => [...r, Date.parse(r[0].replace(" ", "T"))]) };
+}
+function open(result, live) {
+  data = result && prepare(result, live);
+  analysis = data?.analysis ?? null;
+  range = { from: "", to: "" };
+  renderSensors(); applyData();
+}
+function setDevice(config) {
+  device = config;
+  fillDevice();
+  renderPanels();
+}
+
+async function load() {
+  const result = await api("download");
+  setDevice(result.config);
+  open(result, true);
+}
+async function reload() {
+  if (await run("Đang tải dữ liệu từ máy...", load)) return;
+  setDevice(null);
+  if (data?.live) open(null);
+}
+$("reload").onclick = reload;
+
+all("[data-export]").forEach(button => button.onclick = () => {
+  const query = new URLSearchParams(range);
+  if (data.id !== null) query.set("id", data.id);
+  location.href = `/export/${button.dataset.export}?${query}`;
+});
+$("stop").onclick = () => {
+  if (confirm("Dừng ghi?")) run("Đang dừng...", async () => { await api("stop"); await load(); say("Đã dừng ghi."); });
+};
+
+// --- cài đặt ---
+const form = $("form");
+
+// Đưa cấu hình máy về đúng dạng các tham số mà lệnh configure nhận.
+function settingsOf(c) {
+  return {
+    name: c.name, description: c.description, interval: c.interval, unit: c.unit.slice(-1),
+    sensor_type: c.sensor_code, start_mode: c.start_mode, delay: c.delay,
+    start_at: c.start_at ? c.start_at.slice(0, 16).replace(" ", "T") : "",
+    stop_button: c.stop_button, circular: c.circular, temp_high: c.temp_high, temp_low: c.temp_low,
+    hum_high: c.hum_high, hum_low: c.hum_low, shorten_on_alarm: c.shorten_on_alarm, buzzer: c.buzzer,
+    buzzer_interval: c.buzzer_interval, key_tone: c.key_tone, display_time: c.display_time,
+    max_min_days: c.max_min_days, cal_temp: c.cal_temp, cal_hum: c.cal_hum,
+  };
+}
+function fillForm(values) {
+  for (const [key, value] of Object.entries(values)) {
+    const field = form.elements[key];
+    if (field) field.value = value === null ? "" : String(value);
+  }
+  form.elements.unit.dataset.previous = form.elements.unit.value;
+  syncForm();
+}
+function readForm() {
+  const values = {};
+  for (const key of Object.keys(settingsOf(device))) {
+    const field = form.elements[key], text = field.value.trim();
+    if (field.tagName === "SELECT" && text === "") continue; // giá trị máy không có trong danh sách
+    values[key] = BOOLEANS.includes(key) ? text === "true"
+      : NUMBERS.includes(key) ? (text === "" ? null : Number(text)) : text;
+  }
+  return values;
+}
+function syncForm() {
+  const mode = form.elements.start_mode.value;
+  form.elements.start_at.disabled = mode !== "timed";
+  form.elements.start_at.required = mode === "timed";
+  form.elements.delay.disabled = mode !== "button";
+}
+function fillDevice() {
+  $("noDevice").hidden = !!device;
+  form.hidden = !device;
+  if (!device) return;
+  $("sensorField").hidden = !device.sensor_selectable;
+  const codes = [...new Set([...device.sensor_choices, device.sensor_code])];
+  form.elements.sensor_type.replaceChildren(...codes.map(code => {
+    const option = el("option", device.sensor_names[code] ?? "Mã " + code);
+    option.value = code;
+    return option;
+  }));
+  all(".humidity").forEach(node => node.hidden = device.channels !== "th");
+  fillForm(settingsOf(device));
+}
+form.elements.start_mode.onchange = syncForm;
+form.elements.unit.onchange = () => {
+  // Đổi đơn vị thì đổi luôn các ngưỡng đang gõ.
+  const unit = form.elements.unit, to = unit.value;
+  if (unit.dataset.previous !== to) {
+    for (const key of ["temp_high", "temp_low"]) {
+      const field = form.elements[key];
+      if (field.value === "") continue;
+      const v = Number(field.value);
+      field.value = (to === "F" ? v * 1.8 + 32 : (v - 32) / 1.8).toFixed(1);
+    }
+  }
+  unit.dataset.previous = to;
+};
+
+function save(changes, question) {
+  if (!confirm(question)) return;
+  run("Đang sao lưu rồi ghi cài đặt. Đừng rút máy...", async () => {
+    const result = await api("configure", changes);
+    setDevice(result.config);
+    open(null);
+    say("Đã lưu cài đặt. Bản sao lưu dữ liệu cũ: " + result.backup);
+  });
+}
+$("reset").onclick = () => save({}, "Đồng bộ giờ máy tính và XOÁ toàn bộ dữ liệu trong máy?");
+form.onsubmit = event => {
+  event.preventDefault();
+  if (!device?.writable) return;
+  const current = settingsOf(device), next = readForm();
+  const skip = new Set();
+  if (!device.sensor_selectable) skip.add("sensor_type");
+  if (next.start_mode !== "button") skip.add("delay");
+  if (next.start_mode !== "timed") skip.add("start_at");
+  if (device.channels !== "th") ["hum_high", "hum_low", "cal_hum"].forEach(k => skip.add(k));
+  // Chỉ gửi những mục đã đổi. Không đổi gì nghĩa là chỉ đồng bộ giờ.
+  const changes = Object.fromEntries(Object.entries(next).filter(([k, v]) => !skip.has(k) && v !== current[k]));
+  const what = Object.keys(changes).length ? `Lưu ${Object.keys(changes).length} mục đã đổi` : "Không đổi gì, chỉ đồng bộ giờ";
+  save(changes, what + " và XOÁ toàn bộ dữ liệu trong máy?");
+};
+
+$("templateSave").onclick = () => location.href = "/export/template.json";
+$("templateLoad").onclick = () => $("templateFile").click();
+$("templateFile").onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    const template = JSON.parse(await file.text());
+    if (!template || typeof template !== "object") throw new Error();
+    const known = Object.keys(settingsOf(device));
+    const values = Object.fromEntries(Object.entries(template).filter(([k]) => known.includes(k)));
+    if (values.start_at) values.start_at = String(values.start_at).slice(0, 16).replace(" ", "T");
+    fillForm(values);
+    say("Đã nạp mẫu vào biểu mẫu. Kiểm tra lại rồi bấm Lưu cài đặt vào máy.");
+  } catch {
+    say("File mẫu không đọc được.", true);
+  }
+};
+
+// --- lịch sử và so sánh ---
+async function renderHistory() {
+  const { items } = await api("history");
+  const selected = new Set([...all("#history input[type=checkbox]:checked")].map(b => Number(b.value)));
+  $("noHistory").hidden = items.length > 0;
+  $("historyBox").hidden = !items.length;
+  $("history").replaceChildren(...items.map(item => {
+    const tr = el("tr"), check = el("input"), remark = el("input"), show = el("button", "Mở"), remove = el("button", "Xoá");
+    check.type = "checkbox"; check.value = item.id; check.checked = selected.has(item.id);
+    check.onchange = updateCompare;
+    remark.type = "text"; remark.value = item.remark; remark.maxLength = 200;
+    remark.onchange = () => quietly(api("history", { action: "remark", id: item.id, remark: remark.value }));
+    show.onclick = () => quietly(api("history", { action: "load", id: item.id }).then(result => {
+      open(result, false);
+      showPage("summary");
+    }));
+    remove.onclick = () => {
+      if (!confirm(`Xoá dữ liệu đã lưu của ${item.serial} từ ${item.first}?`)) return;
+      quietly(api("history", { action: "delete", id: item.id }).then(() => {
+        if (data?.id === item.id) open(null);
+        return renderHistory();
+      }));
+    };
+    const cell = (...nodes) => { const td = el("td"); td.append(...nodes); return td; };
+    tr.append(cell(check), ...[item.serial, item.name, item.first, item.last, item.count,
+      item.max_value === null ? "--" : item.max_value + item.unit].map(v => el("td", v)), cell(remark), cell(show, remove));
+    return tr;
+  }));
+  updateCompare();
+}
+function updateCompare() {
+  const count = all("#history input[type=checkbox]:checked").length;
+  $("compare").disabled = count < 2 || count > MAX_COMPARE;
+}
+function renderCompare() {
+  const active = compared.length > 0;
+  for (const id of ["compareTools", "compareLegend", "compareChart"]) $(id).hidden = !active;
+  $("historyBox").style.maxHeight = active ? "35%" : "";
+  const column = Number($("compareChannel").value), mode = $("compareX").value;
+  const series = compared.flatMap((item, n) => {
+    if (column > item.columns.length || !item.records.length) return [];
+    const start = mode === "elapsed" ? item.records[0][4] : 0;
+    return [{
+      name: `${item.config.serial} ${item.records[0][0].slice(0, 16)} (${item.columns[column - 1]})`,
+      color: `var(--c${n + 1})`, limits: [],
+      points: item.records.map(r => [r[4] - start, r[column], r[3]]),
+    }];
+  });
+  compareChart.set(series, mode);
+  $("compareLegend").replaceChildren(...series.map(s => legendItem(s.color, s.name)));
+}
+$("compare").onclick = () => quietly((async () => {
+  const ids = [...all("#history input[type=checkbox]:checked")].map(b => Number(b.value));
+  compared = (await Promise.all(ids.map(id => api("history", { action: "load", id })))).map(r => prepare(r, false));
+  renderCompare();
+})());
+$("compareChannel").onchange = $("compareX").onchange = renderCompare;
+$("compareClose").onclick = () => { compared = []; renderCompare(); };
+
+// --- lọc và chuyển trang ---
+$("filter").onclick = () => {
+  const local = text => text ? text.slice(0, 16).replace(" ", "T") : "";
+  $("from").value = local(range.from || data.records[0][0]);
+  $("to").value = local(range.to || data.records[data.records.length - 1][0]);
+  $("filterBox").showModal();
+};
+$("apply").onclick = () => {
+  $("filterBox").close();
+  quietly(setRange({ from: $("from").value.replace("T", " "), to: $("to").value.replace("T", " ") }));
+};
+$("clear").onclick = () => { $("filterBox").close(); quietly(setRange({ from: "", to: "" })); };
+$("cancel").onclick = () => $("filterBox").close();
+
+function showPage(name) {
+  page = name;
+  all("nav button").forEach(b => b.setAttribute("aria-current", b.dataset.page === name));
+  for (const p of ["summary", "history", "config", "help"]) $("page-" + p).hidden = p !== name;
+  $("side").hidden = name === "history" || name === "help";
+  if (name === "history") quietly(renderHistory());
+  if (name === "summary") showView();
+}
+all("nav button").forEach(button => button.onclick = () => showPage(button.dataset.page));
+all("#views button").forEach(button => button.onclick = () => {
+  tab = button.dataset.view;
+  all("#views button").forEach(b => b.setAttribute("aria-selected", b === button));
+  showView();
+});
+
+// --- tự đọc khi cắm máy ---
+let present = null;
+async function watch() {
+  const result = await api("present").catch(() => null);
+  if (result && !busy) {
+    if (result.present && present === false) await reload();
+    else if (!result.present && present) { setDevice(null); say("Đã rút máy."); }
+    present = result.present;
+  }
+  setTimeout(watch, 2000);
+}
+
+open(null);
+setDevice(null);
+reload().then(watch);
+</script>
+</body>
+</html>

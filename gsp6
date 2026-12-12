@@ -1,0 +1,4 @@
+#!/bin/sh
+# Chạy phần mềm ngay trong thư mục này, không cần cài đặt.
+dir=$(dirname "$(readlink -f "$0")")
+PYTHONPATH="$dir${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m gsp6pro "$@"

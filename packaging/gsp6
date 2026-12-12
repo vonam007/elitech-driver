@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+import sys
+
+from gsp6pro.cli import main
+
+sys.exit(main())

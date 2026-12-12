@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=GSP-6 Pro
+GenericName=Data logger
+Comment=Đọc và cài đặt data logger Elitech GSP-6 Pro
+Exec=gsp6 app
+Icon=gsp6pro
+Terminal=false
+Categories=Utility;
+Keywords=elitech;datalogger;nhiet do;do am;temperature;
+StartupWMClass=gsp6pro
+Actions=Demo;
+
+[Desktop Action Demo]
+Name=Chạy thử (máy giả lập)
+Exec=gsp6 --demo app
