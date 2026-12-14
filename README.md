@@ -69,6 +69,10 @@ xem lại, gõ vào ô ghi chú để đánh dấu, hoặc tích 2–6 dòng r�
 > dữ liệu trong máy đo**. App tự sao lưu lên máy tính trước, nhưng không nạp
 > ngược vào máy đo được.
 
+Muốn **lấy dữ liệu rồi xoá máy** trong một lần: bấm **Xuất Excel và xoá**. App
+dừng ghi (nếu đang ghi), tải dữ liệu, lưu file Excel vào `Tài liệu/GSP-6 Pro/`
+và vào **Lịch sử**, rồi mới xoá. Lưu file lỗi thì không xoá gì.
+
 Cài nhiều máy giống nhau: bấm **Lưu mẫu…** ở máy đầu, rồi **Nạp mẫu…** ở máy
 sau và bấm **Lưu cài đặt vào máy**.
 
@@ -110,7 +114,7 @@ WSL không tự thấy USB. Cần chuyển thiết bị từ Windows sang:
 ```powershell
 # PowerShell (Admin), một lần
 winget install usbipd
-usbipd list                      # tìm BUSID của máy (VID 04d8 hoặc 0416)
+usbipd list                      # tìm BUSID của máy (VID 04d8, 0416 hoặc 246c)
 usbipd bind --busid <BUSID>
 # mỗi lần cắm lại
 usbipd attach --wsl --busid <BUSID>

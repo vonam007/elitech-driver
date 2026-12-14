@@ -2,18 +2,39 @@
 
 import json
 import secrets
+import subprocess
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import Gsp6Error
 from .analysis import analyze
+from .config import STATE_RECORDING
 from .export import FORMATS, columns, filter_records, render
 from .history import History
 
 PAGE = Path(__file__).with_name("index.html")
+
+
+def documents_dir() -> Path:
+    """Thư mục lưu file Excel tự động: <Tài liệu>/GSP-6 Pro."""
+    try:
+        found = subprocess.run(["xdg-user-dir", "DOCUMENTS"], capture_output=True, text=True,
+                               timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        found = ""
+    base = Path(found) if found and Path(found) != Path.home() else Path.home() / "Documents"
+    return base / "GSP-6 Pro"
+
+
+def file_stem(config, records) -> str:
+    stem = "".join(c for c in config.serial if c.isalnum()) or "gsp6pro"
+    if records:
+        stem += f"-{records[0].time:%Y%m%d-%H%M}"
+    return stem
 
 
 def dataset(config, records, item_id):
@@ -29,8 +50,9 @@ def dataset(config, records, item_id):
 
 
 class App:
-    def __init__(self, connect, history=None, present=None):
+    def __init__(self, connect, history=None, present=None, save_dir=None):
         self.connect = connect
+        self.save_dir = save_dir or documents_dir
         self.history = history or History()
         self.present = present or (lambda: True)
         self.lock = threading.Lock()  # chỉ một yêu cầu được nói chuyện với máy
@@ -79,6 +101,28 @@ class App:
         self.config, self.latest = config, None
         return {"backup": str(backup), "config": config.to_dict()}
 
+    def api_export_reset(self, _body):
+        """Dừng ghi nếu cần, tải dữ liệu, lưu file Excel, rồi mới xoá bộ nhớ máy."""
+        with self.lock, self.connect() as device:
+            self.set_progress(0, 0)
+            if device.read_config().state_code == STATE_RECORDING:
+                device.stop()
+            config, records = device.download(self.set_progress)
+            item_id = self.history.save(config, records)
+            self.latest = (item_id, config, records)
+            folder = Path(self.save_dir())
+            path = folder / f"{file_stem(config, records)}-{datetime.now():%Y%m%d-%H%M%S}.xlsx"
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(render("xlsx", config, records))
+            except OSError as error:
+                raise Gsp6Error(f"Không lưu được file Excel, chưa xoá gì: {error.strerror}") from None
+            # Đã có file Excel và bản trong Lịch sử; configure còn tự sao lưu dữ liệu thô.
+            backup, config = device.configure({}, progress=self.set_progress)
+        self.config = config
+        return {"file": str(path), "count": len(records), "backup": str(backup),
+                "config": config.to_dict(), "id": item_id}
+
     def api_stop(self, _body):
         with self.lock, self.connect() as device:
             self.config = device.stop()
@@ -118,10 +162,7 @@ class App:
         item_id = int(args["id"]) if args.get("id", "").isdigit() else None
         config, records = self._data(item_id)
         records = filter_records(records, args.get("from", ""), args.get("to", ""))
-        stem = "".join(c for c in config.serial if c.isalnum()) or "gsp6pro"
-        if records:
-            stem += f"-{records[0].time:%Y%m%d-%H%M}"
-        return f"{stem}.{kind}", FORMATS[kind], render(kind, config, records)
+        return f"{file_stem(config, records)}.{kind}", FORMATS[kind], render(kind, config, records)
 
 
 def make_handler(app: App, port: int):

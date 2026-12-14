@@ -7,7 +7,7 @@ khung lệnh cho các model khác.
 
 ## Thiết bị
 
-HID, VID `0x04D8` hoặc `0x0416`, report 64 byte, không đánh số report.
+HID, VID `0x04D8`, `0x0416` hoặc `0x246C` (FMSH, PID `0x9001`), report 64 byte, không đánh số report.
 Model đọc từ 2 byte đầu của khối 0: 53254 (GSP-6 Pro), 53259 (Ink), 53258 (WHO).
 
 ## Khung

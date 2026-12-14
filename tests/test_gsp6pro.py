@@ -9,8 +9,9 @@ from datetime import datetime, timedelta
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
-from gsp6pro import Gsp6Error
+from gsp6pro import Gsp6Error, doctor
 from gsp6pro.analysis import analyze, mean_kinetic_temperature
 from gsp6pro.config import build_write_frames, decode_value, encode_value
 from gsp6pro.device import Device
@@ -277,6 +278,29 @@ class ReportTest(unittest.TestCase):
         self.assertTrue(render("pdf", self.config, []).startswith(b"%PDF"))
 
 
+class DoctorTest(unittest.TestCase):
+    def test_udev_help_detects_outdated_rules(self):
+        new = doctor.SOURCE_RULES.read_text(encoding="utf-8")
+        old = "".join(line for line in new.splitlines(True) if "246c" not in line)
+        cases = [  # (luật ở /etc, luật ở /usr/lib, lời khuyên)
+            (None, None, "sudo cp"),
+            (None, old, "sudo cp"),
+            (None, new, "đã được cài"),
+            (old, None, "sudo cp"),
+            (old, new, "sudo rm"),
+            (new, old, "đã được cài"),
+        ]
+        for local, installed, expected in cases:
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory() as directory:
+                paths = [Path(directory) / "etc", Path(directory) / "lib"]
+                for path, text in zip(paths, (local, installed)):
+                    if text is not None:
+                        path.write_text(text, encoding="utf-8")
+                with mock.patch.object(doctor, "LOCAL_RULES", paths[0]), \
+                        mock.patch.object(doctor, "INSTALLED_RULES", paths[1]):
+                    self.assertIn(expected, doctor.udev_help())
+
+
 class WebTest(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -335,6 +359,32 @@ class WebTest(unittest.TestCase):
         self.assertNotIn("cal_temp", json.loads(template[1]))
         self.assertEqual(self.post("history", {"action": "delete", "id": item})[1]["items"], [])
         self.assertEqual(self.request("GET", f"/export/csv?id={item}")[0], 400)
+
+    def test_export_excel_then_reset(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fake = FakeTransport(count=30)
+            fake.blocks["info"][37] = 7  # đang ghi: phải tự dừng trước khi xoá
+            folder = Path(directory) / "out"
+            app = App(lambda: Device(fake), History(Path(directory) / "h.db"),
+                      save_dir=lambda: folder)
+            result = app.api_export_reset({})
+            saved = Path(result["file"])
+            self.assertEqual((saved.parent, saved.suffix, result["count"]), (folder, ".xlsx", 30))
+            with zipfile.ZipFile(saved) as book:
+                self.assertIn("xl/worksheets/sheet1.xml", book.namelist())
+            self.assertEqual(Device(fake).read_config().record_count, 0)
+            self.assertEqual(len(app.history.list()), 1)
+
+    def test_export_reset_keeps_data_if_file_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fake = FakeTransport(count=30)
+            blocked = Path(directory) / "file"
+            blocked.write_text("")
+            app = App(lambda: Device(fake), History(Path(directory) / "h.db"),
+                      save_dir=lambda: blocked / "sub")
+            with self.assertRaises(Gsp6Error):
+                app.api_export_reset({})
+            self.assertEqual(Device(fake).read_config().record_count, 30)
 
     def test_export_errors(self):
         self.assertEqual(self.request("GET", "/export/csv")[0], 400)

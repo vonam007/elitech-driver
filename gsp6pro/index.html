@@ -119,6 +119,7 @@
     <div class="side-actions">
       <button id="stop" disabled>Dừng ghi</button>
       <button id="reload">Tải lại</button>
+      <button id="exportReset" class="full" disabled title="Tải dữ liệu, lưu file Excel vào thư mục Tài liệu, rồi xoá dữ liệu trong máy">Xuất Excel và xoá</button>
       <button id="reset" class="full" disabled title="Đồng bộ giờ máy tính, xoá dữ liệu trong máy">Đặt lại nhanh</button>
     </div>
   </aside>
@@ -556,7 +557,7 @@ function renderPanels() {
     ]);
   }
   $("stop").disabled = !device || device.state_code !== 7;
-  $("reset").disabled = $("save").disabled = !device || !device.writable;
+  $("exportReset").disabled = $("reset").disabled = $("save").disabled = !device || !device.writable;
 }
 
 function renderChart() {
@@ -771,6 +772,15 @@ function save(changes, question) {
     say("Đã lưu cài đặt. Bản sao lưu dữ liệu cũ: " + result.backup);
   });
 }
+$("exportReset").onclick = () => {
+  if (!confirm("Tải dữ liệu mới nhất, lưu file Excel vào thư mục Tài liệu/GSP-6 Pro, rồi XOÁ toàn bộ dữ liệu trong máy?\n(Máy đang ghi sẽ được dừng trước.)")) return;
+  run("Đang tải, lưu Excel rồi xoá dữ liệu trong máy. Đừng rút máy...", async () => {
+    const result = await api("export_reset");
+    setDevice(result.config);
+    open(null);
+    say(`Đã lưu ${result.count} mẫu vào ${result.file} và xoá dữ liệu trong máy. Xem lại ở trang Lịch sử.`);
+  });
+};
 $("reset").onclick = () => save({}, "Đồng bộ giờ máy tính và XOÁ toàn bộ dữ liệu trong máy?");
 form.onsubmit = event => {
   event.preventDefault();

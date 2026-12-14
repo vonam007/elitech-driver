@@ -1,3 +1,4 @@
 # Cho phép user thường truy cập data logger Elitech qua hidraw.
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d8", MODE="0660", GROUP="plugdev", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0416", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="246c", MODE="0660", GROUP="plugdev", TAG+="uaccess"

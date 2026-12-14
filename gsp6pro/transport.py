@@ -7,8 +7,8 @@ from pathlib import Path
 from . import Gsp6Error
 from .protocol import HEADER, REPORT_SIZE
 
-# Elitech dùng VID của Microchip (0x04D8) và Nuvoton (0x0416).
-VENDOR_IDS = (0x04D8, 0x0416)
+# Elitech dùng VID của Microchip (0x04D8), Nuvoton (0x0416) và FMSH (0x246C, GSP-6 Pro đời mới).
+VENDOR_IDS = (0x04D8, 0x0416, 0x246C)
 
 SYS_HIDRAW = Path("/sys/class/hidraw")
 
