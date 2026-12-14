@@ -118,10 +118,7 @@
     <dl id="device"></dl>
     <div class="side-actions">
       <button id="start" class="full" disabled title="Đặt lại máy sang kiểu Ghi ngay. Máy còn dữ liệu thì lưu file Excel trước khi xoá">Bắt đầu ghi</button>
-      <button id="stop" disabled>Dừng ghi</button>
-      <button id="reload">Tải lại</button>
-      <button id="exportReset" class="full" disabled title="Tải dữ liệu, lưu file Excel vào thư mục Tài liệu, xoá dữ liệu trong máy và ghi đợt mới">Xuất Excel và xoá</button>
-      <button id="reset" class="full" disabled title="Đồng bộ giờ máy tính, xoá dữ liệu trong máy và ghi đợt mới">Đặt lại nhanh</button>
+      <button id="reload" class="full">Tải lại</button>
     </div>
   </aside>
 
@@ -144,9 +141,7 @@
     <div class="table" data-show="stats" id="stats"></div>
     <div class="actions">
       <button data-export="pdf" class="primary" disabled>Báo cáo PDF</button>
-      <button data-export="xlsx" disabled>Excel</button>
-      <button data-export="csv" disabled>CSV</button>
-      <button data-export="txt" disabled>TXT</button>
+      <button data-export="xlsx" disabled>Excel…</button>
       <button id="filter" disabled>Lọc dữ liệu</button>
     </div>
   </main>
@@ -225,9 +220,9 @@
       <h2>Cách dùng</h2>
       <ol>
         <li>Cắm máy bằng cáp USB (loại có truyền dữ liệu). Ứng dụng tự đọc khi thấy máy.</li>
-        <li><b>Tổng quan</b>: xem đồ thị, bảng, thống kê; xuất PDF, Excel, CSV, TXT.</li>
+        <li><b>Tổng quan</b>: xem đồ thị, bảng, thống kê; xuất PDF hoặc Excel.</li>
         <li><b>Lịch sử</b>: mọi lần tải đều được lưu lại. Mở lại, ghi chú, hoặc chọn 2–6 dòng để so sánh.</li>
-        <li><b>Cài đặt</b>: đổi tham số ghi. <span class="alarm">Thao tác này xoá dữ liệu trong máy.</span> Nếu máy đang ghi phải bấm Dừng ghi trước.</li>
+        <li><b>Cài đặt</b>: đổi tham số ghi. <span class="alarm">Thao tác này xoá dữ liệu trong máy.</span> Nếu máy đang ghi thì dừng trước bằng nút trên máy, hoặc lệnh <code>gsp6 stop</code>.</li>
       </ol>
       <h3>Không thấy máy</h3>
       <p>Mở terminal, chạy <code>gsp6 doctor</code>. Nếu dùng WSL thì phải chuyển cổng USB vào WSL bằng <code>usbipd</code>; lệnh trên sẽ in các bước.</p>
@@ -246,6 +241,13 @@
 <div id="status" role="status" hidden></div>
 
 <dialog id="busy"><p id="busyText"></p><progress id="bar"></progress><p id="busyCount"></p></dialog>
+<dialog id="excelBox">
+  <h2>Xuất Excel</h2>
+  <p><label><span>Từ ngày</span><input type="date" id="excelFrom"></label></p>
+  <p><label><span>Đến hết ngày</span><input type="date" id="excelTo"></label></p>
+  <p class="note" id="excelCount"></p>
+  <div class="actions"><button class="primary" id="excelSave">Xuất Excel</button><button id="excelCancel">Huỷ</button></div>
+</dialog>
 <dialog id="filterBox">
   <h2>Lọc dữ liệu</h2>
   <p><label><span>Từ</span><input type="datetime-local" id="from"></label></p>
@@ -558,9 +560,8 @@ function renderPanels() {
       ["Mã chuyến", c.trip_number],
     ]);
   }
-  $("stop").disabled = !device || device.state_code !== 7;
   $("start").disabled = !device || !device.writable || BUSY_STATES.includes(device.state_code);
-  $("exportReset").disabled = $("reset").disabled = $("save").disabled = !device || !device.writable;
+  $("save").disabled = !device || !device.writable;
 }
 
 function renderChart() {
@@ -689,14 +690,39 @@ async function reload() {
 }
 $("reload").onclick = reload;
 
-all("[data-export]").forEach(button => button.onclick = () => {
-  const query = new URLSearchParams(range);
+function exportFile(kind, limits) {
+  const query = new URLSearchParams(limits);
   if (data.id !== null) query.set("id", data.id);
-  location.href = `/export/${button.dataset.export}?${query}`;
-});
-$("stop").onclick = () => {
-  if (confirm("Dừng ghi?")) run("Đang dừng...", async () => { await api("stop"); await load(); say("Đã dừng ghi."); });
-};
+  location.href = `/export/${kind}?${query}`;
+}
+all("[data-export]").forEach(button => button.onclick = () =>
+  button.dataset.export === "xlsx" ? openExcel() : exportFile(button.dataset.export, range));
+
+// Chọn ngày cho file Excel, nằm trong phần đang lọc (nếu có).
+function excelRange() {
+  const from = $("excelFrom").value, to = $("excelTo").value;
+  return {
+    from: range.from > from ? range.from : from,
+    to: range.to && (!to || range.to.slice(0, 10) <= to) ? range.to : to,
+  };
+}
+function countExcel() {
+  const { from, to } = excelRange();
+  const count = shown.filter(r => r[0] >= from && (!to || r[0] <= to + "~")).length;
+  $("excelCount").textContent = count ? `${count} mẫu sẽ được xuất.` : "Không có mẫu nào trong khoảng này.";
+  $("excelSave").disabled = !count;
+}
+function openExcel() {
+  const first = shown[0][0].slice(0, 10), last = shown[shown.length - 1][0].slice(0, 10);
+  for (const [id, day] of [["excelFrom", first], ["excelTo", last]]) {
+    Object.assign($(id), { min: first, max: last, value: day });
+  }
+  countExcel();
+  $("excelBox").showModal();
+}
+$("excelFrom").oninput = $("excelTo").oninput = countExcel;
+$("excelSave").onclick = () => { $("excelBox").close(); exportFile("xlsx", excelRange()); };
+$("excelCancel").onclick = () => $("excelBox").close();
 
 // --- cài đặt ---
 const form = $("form");
@@ -775,28 +801,20 @@ function save(changes, question) {
     say("Đã lưu cài đặt. Bản sao lưu dữ liệu cũ: " + result.backup);
   });
 }
-$("exportReset").onclick = () => {
-  if (!confirm("Tải dữ liệu mới nhất, lưu file Excel vào thư mục Tài liệu/GSP-6 Pro, rồi XOÁ toàn bộ dữ liệu trong máy và chuyển sang Ghi ngay?\n(Máy đang ghi sẽ được dừng trước.)")) return;
-  recordNow("export_reset", "Đang tải, lưu Excel rồi xoá dữ liệu trong máy. Đừng rút máy...");
-};
 $("start").onclick = () => {
   const count = device.record_count;
   if (!confirm(count
     ? `Máy còn ${count} mẫu. Lưu file Excel vào thư mục Tài liệu/GSP-6 Pro, XOÁ dữ liệu trong máy rồi bắt đầu ghi đợt mới?`
     : "Đồng bộ giờ máy tính và chuyển máy sang Ghi ngay?")) return;
-  recordNow("start", "Đang chuyển máy sang Ghi ngay. Đừng rút máy...");
-};
-// Xoá máy rồi để kiểu Ghi ngay. Trạng thái thật do máy báo, không tự nhận là đã ghi.
-function recordNow(command, message) {
-  run(message, async () => {
-    const result = await api(command);
+  // Trạng thái thật do máy báo, không tự nhận là đã ghi.
+  run("Đang chuyển máy sang Ghi ngay. Đừng rút máy...", async () => {
+    const result = await api("start");
     setDevice(result.config);
     open(null);
     say((result.file ? `Đã lưu ${result.count} mẫu vào ${result.file} và xoá dữ liệu trong máy. ` : "")
       + `Đã chuyển sang Ghi ngay, trạng thái máy: ${result.config.state}.`);
   });
-}
-$("reset").onclick = () => save({ start_mode: "now" }, "Đồng bộ giờ máy tính, XOÁ toàn bộ dữ liệu trong máy và chuyển sang Ghi ngay?");
+};
 form.onsubmit = event => {
   event.preventDefault();
   if (!device?.writable) return;
@@ -838,7 +856,7 @@ async function renderHistory() {
   $("noHistory").hidden = items.length > 0;
   $("historyBox").hidden = !items.length;
   $("history").replaceChildren(...items.map(item => {
-    const tr = el("tr"), check = el("input"), remark = el("input"), show = el("button", "Mở"), remove = el("button", "Xoá");
+    const tr = el("tr"), check = el("input"), remark = el("input"), show = el("button", "Mở");
     check.type = "checkbox"; check.value = item.id; check.checked = selected.has(item.id);
     check.onchange = updateCompare;
     remark.type = "text"; remark.value = item.remark; remark.maxLength = 200;
@@ -847,16 +865,9 @@ async function renderHistory() {
       open(result, false);
       showPage("summary");
     }));
-    remove.onclick = () => {
-      if (!confirm(`Xoá dữ liệu đã lưu của ${item.serial} từ ${item.first}?`)) return;
-      quietly(api("history", { action: "delete", id: item.id }).then(() => {
-        if (data?.id === item.id) open(null);
-        return renderHistory();
-      }));
-    };
     const cell = (...nodes) => { const td = el("td"); td.append(...nodes); return td; };
     tr.append(cell(check), ...[item.serial, item.name, item.first, item.last, item.count,
-      item.max_value === null ? "--" : item.max_value + item.unit].map(v => el("td", v)), cell(remark), cell(show, remove));
+      item.max_value === null ? "--" : item.max_value + item.unit].map(v => el("td", v)), cell(remark), cell(show));
     return tr;
   }));
   updateCompare();

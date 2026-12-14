@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import Gsp6Error
 from .analysis import analyze
-from .config import BUSY_STATES, RECORD_NOW, STATE_RECORDING
+from .config import BUSY_STATES, RECORD_NOW
 from .export import FORMATS, columns, filter_records, render
 from .history import History
 
@@ -101,14 +101,6 @@ class App:
         self.config, self.latest = config, None
         return {"backup": str(backup), "config": config.to_dict()}
 
-    def api_export_reset(self, _body):
-        """Dừng ghi nếu cần, tải dữ liệu, lưu file Excel, xoá bộ nhớ máy rồi ghi ngay."""
-        with self.lock, self.connect() as device:
-            self.set_progress(0, 0)
-            if device.read_config().state_code == STATE_RECORDING:
-                device.stop()
-            return self._export_then_record(device)
-
     def api_start(self, _body):
         """Bắt đầu ghi ngay. Máy còn mẫu thì lưu file Excel trước khi xoá."""
         with self.lock, self.connect() as device:
@@ -140,11 +132,6 @@ class App:
         return {"file": str(path), "count": len(records), "backup": str(backup),
                 "config": self.config.to_dict(), "id": item_id}
 
-    def api_stop(self, _body):
-        with self.lock, self.connect() as device:
-            self.config = device.stop()
-        return self.config.to_dict()
-
     def api_analyze(self, body):
         config, records = self._data(body.get("id"))
         return analyze(config, filter_records(records, body.get("from", ""), body.get("to", "")))
@@ -156,10 +143,6 @@ class App:
             return dataset(config, records, item_id)
         if action == "remark":
             self.history.set_remark(item_id, body.get("remark", ""))
-        elif action == "delete":
-            self.history.delete(item_id)
-            if self.latest and self.latest[0] == item_id:
-                self.latest = None
         return {"items": self.history.list()}
 
     # --- tải file ---

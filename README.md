@@ -20,7 +20,7 @@ sudo apt install git
 git clone https://github.com/vonam007/elitech-driver.git
 cd elitech-driver
 packaging/build-deb.sh
-sudo apt install ./dist/gsp6pro_0.3.2_all.deb
+sudo apt install ./dist/gsp6pro_0.3.3_all.deb
 ```
 
 Gỡ ra: `sudo apt remove gsp6pro`.
@@ -46,8 +46,11 @@ Cắm máy và tải dữ liệu chỉ **đọc**, không thay đổi gì trong 
 
 ### 3. Xuất file
 
-Bấm **Báo cáo PDF**, **Excel**, **CSV** hoặc **TXT** rồi chọn chỗ lưu. Đang lọc
-thì file chỉ chứa phần đã lọc.
+Bấm **Báo cáo PDF** hoặc **Excel** rồi chọn chỗ lưu. Đang lọc thì file chỉ chứa
+phần đã lọc. Cần CSV hoặc TXT thì dùng `gsp6 download` hay `gsp6 export`.
+
+Riêng **Excel** sẽ hỏi **từ ngày** và **đến hết ngày** trước khi lưu, mặc định là
+toàn bộ dữ liệu đang xem.
 
 ### 4. Lịch sử và so sánh
 
@@ -61,21 +64,12 @@ xem lại, gõ vào ô ghi chú để đánh dấu, hoặc tích 2–6 dòng r�
 ![Trang cài đặt](docs/images/cai-dat.png)
 
 1. Tải và xuất dữ liệu cần giữ trước.
-2. Nếu máy đang ghi, bấm **Dừng ghi**.
+2. Nếu máy đang ghi, dừng bằng nút trên máy hoặc chạy `gsp6 stop`.
 3. Vào **Cài đặt**, sửa các mục cần đổi, bấm **Lưu cài đặt vào máy**.
 
 > [!CAUTION]
-> **Lưu cài đặt vào máy** và **Đặt lại nhanh** (đồng bộ giờ) đều **xoá toàn bộ
-> dữ liệu trong máy đo**. App tự sao lưu lên máy tính trước, nhưng không nạp
-> ngược vào máy đo được.
-
-Muốn **lấy dữ liệu rồi xoá máy** trong một lần: bấm **Xuất Excel và xoá**. App
-dừng ghi (nếu đang ghi), tải dữ liệu, lưu file Excel vào `Tài liệu/GSP-6 Pro/`
-và vào **Lịch sử**, rồi mới xoá. Lưu file lỗi thì không xoá gì.
-
-**Xuất Excel và xoá**, **Đặt lại nhanh** và `gsp6 sync-time` đều chuyển máy sang
-kiểu khởi động **Ghi ngay** để máy ghi tiếp mà không cần bấm nút. Muốn kiểu khác
-thì chọn lại trong **Cài đặt**.
+> **Lưu cài đặt vào máy** sẽ **xoá toàn bộ dữ liệu trong máy đo**. App tự
+> sao lưu lên máy tính trước, nhưng không nạp ngược vào máy đo được.
 
 Máy đã dừng hoặc còn trống: bấm **Bắt đầu ghi**. Máy không có lệnh bắt đầu ghi
 riêng, nên app đặt lại máy sang **Ghi ngay**; nếu máy còn mẫu, app lưu file Excel

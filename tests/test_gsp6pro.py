@@ -240,10 +240,8 @@ class HistoryTest(unittest.TestCase):
         loaded_config, loaded = self.history.load(first)
         self.assertEqual(loaded, records)
         self.assertEqual(loaded_config.blocks, config.blocks)
-        self.history.delete(first)
-        self.assertEqual(self.history.list(), [])
         with self.assertRaises(Gsp6Error):
-            self.history.load(first)
+            self.history.load(first + 1)
 
 
 class ReportTest(unittest.TestCase):
@@ -349,6 +347,17 @@ class WebTest(unittest.TestCase):
         self.assertEqual(filtered["count"], 10)
         self.assertEqual(self.post("progress")[1], {"done": 30, "total": 30})
 
+    def test_export_whole_days(self):
+        start = datetime(2026, 12, 1, 12)
+        fake = FakeTransport(count=72, interval=3600, start=start)  # 12:00 ngày 1 đến 11:00 ngày 4
+        app = App(lambda: Device(fake), self.app.history)
+        item = app.api_download({})["id"]
+        for query, count in (("from=2026-12-02&to=2026-12-03", 48),
+                             ("from=2026-12-01&to=2026-12-01", 12), ("from=2026-12-04&to=", 12)):
+            body = app.export("csv", f"id={item}&{query}")[2]
+            self.assertEqual(len(body.decode("utf-8-sig").splitlines()) - 1, count)
+            self.assertEqual(app.export("xlsx", f"id={item}&{query}")[2][:2], b"PK")
+
     def test_history_survives_configure(self):
         item = self.post("download")[1]["id"]
         self.assertEqual(len(self.post("history")[1]["items"]), 1)
@@ -358,24 +367,8 @@ class WebTest(unittest.TestCase):
         template = self.request("GET", "/export/template.json")
         self.assertEqual(template[0], 200)
         self.assertNotIn("cal_temp", json.loads(template[1]))
-        self.assertEqual(self.post("history", {"action": "delete", "id": item})[1]["items"], [])
-        self.assertEqual(self.request("GET", f"/export/csv?id={item}")[0], 400)
-
-    def test_export_excel_then_reset(self):
-        with tempfile.TemporaryDirectory() as directory:
-            fake = FakeTransport(count=30)
-            fake.blocks["info"][37] = 7  # đang ghi: phải tự dừng trước khi xoá
-            folder = Path(directory) / "out"
-            app = App(lambda: Device(fake), History(Path(directory) / "h.db"),
-                      save_dir=lambda: folder)
-            result = app.api_export_reset({})
-            saved = Path(result["file"])
-            self.assertEqual((saved.parent, saved.suffix, result["count"]), (folder, ".xlsx", 30))
-            with zipfile.ZipFile(saved) as book:
-                self.assertIn("xl/worksheets/sheet1.xml", book.namelist())
-            config = Device(fake).read_config()
-            self.assertEqual((config.record_count, config.start_mode), (0, "now"))
-            self.assertEqual(len(app.history.list()), 1)
+        self.post("history", {"action": "delete", "id": item})  # app không có lệnh xoá lịch sử
+        self.assertEqual(len(self.post("history")[1]["items"]), 1)
 
     def start_app(self, count, state=9):
         directory = tempfile.TemporaryDirectory()
@@ -419,7 +412,7 @@ class WebTest(unittest.TestCase):
             self.assertEqual(cli.main(["sync-time", "-y"]), 0)
         self.assertEqual(Device(fake).read_config().start_mode, "now")
 
-    def test_export_reset_keeps_data_if_file_fails(self):
+    def test_start_keeps_data_if_file_fails(self):
         with tempfile.TemporaryDirectory() as directory:
             fake = FakeTransport(count=30)
             blocked = Path(directory) / "file"
@@ -427,7 +420,7 @@ class WebTest(unittest.TestCase):
             app = App(lambda: Device(fake), History(Path(directory) / "h.db"),
                       save_dir=lambda: blocked / "sub")
             with self.assertRaises(Gsp6Error):
-                app.api_export_reset({})
+                app.api_start({})
             self.assertEqual(Device(fake).read_config().record_count, 30)
 
     def test_export_errors(self):

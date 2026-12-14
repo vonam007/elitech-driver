@@ -122,7 +122,7 @@ class Device:
         """
         config = self.read_config()
         if config.state_code in BUSY_STATES:
-            raise Gsp6Error(f"Máy đang ở trạng thái '{config.state}'. Hãy dừng ghi trước.")
+            raise Gsp6Error(f"Máy đang ở trạng thái '{config.state}'. Hãy dừng trước bằng nút trên máy, hoặc lệnh: gsp6 stop")
         now = datetime.now().astimezone()
         offset = int(now.utcoffset().total_seconds() // 60)
         # Dựng khung trước để tham số sai bị chặn trước khi đụng vào máy.

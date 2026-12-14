@@ -86,7 +86,3 @@ class History:
     def set_remark(self, item_id: int, remark: str) -> None:
         with self._open() as db, db:
             db.execute("UPDATE downloads SET remark=? WHERE id=?", (str(remark)[:200], item_id))
-
-    def delete(self, item_id: int) -> None:
-        with self._open() as db, db:
-            db.execute("DELETE FROM downloads WHERE id=?", (item_id,))
