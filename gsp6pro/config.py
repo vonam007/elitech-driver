@@ -41,6 +41,8 @@ STATE_RECORDING = 7
 BUSY_STATES = (5, 6, 7, 8)
 
 START_MODES = {0: "now", 1: "button", 2: "timed"}
+# Máy không có lệnh bắt đầu ghi riêng: đặt lại với kiểu "Ghi ngay" để máy tự ghi tiếp.
+RECORD_NOW = {"start_mode": "now"}
 # mã trên máy -> phút giữa hai lần còi
 BUZZER_INTERVALS = {1: 5, 2: 10, 3: 15, 4: 20, 5: 25, 6: 30}
 BUZZER_INTERVAL_CHOICES = (5, 10, 20, 30)

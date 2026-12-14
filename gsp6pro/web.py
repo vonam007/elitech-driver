@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import Gsp6Error
 from .analysis import analyze
-from .config import STATE_RECORDING
+from .config import BUSY_STATES, RECORD_NOW, STATE_RECORDING
 from .export import FORMATS, columns, filter_records, render
 from .history import History
 
@@ -102,26 +102,43 @@ class App:
         return {"backup": str(backup), "config": config.to_dict()}
 
     def api_export_reset(self, _body):
-        """Dừng ghi nếu cần, tải dữ liệu, lưu file Excel, rồi mới xoá bộ nhớ máy."""
+        """Dừng ghi nếu cần, tải dữ liệu, lưu file Excel, xoá bộ nhớ máy rồi ghi ngay."""
         with self.lock, self.connect() as device:
             self.set_progress(0, 0)
             if device.read_config().state_code == STATE_RECORDING:
                 device.stop()
-            config, records = device.download(self.set_progress)
-            item_id = self.history.save(config, records)
-            self.latest = (item_id, config, records)
-            folder = Path(self.save_dir())
-            path = folder / f"{file_stem(config, records)}-{datetime.now():%Y%m%d-%H%M%S}.xlsx"
-            try:
-                folder.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(render("xlsx", config, records))
-            except OSError as error:
-                raise Gsp6Error(f"Không lưu được file Excel, chưa xoá gì: {error.strerror}") from None
-            # Đã có file Excel và bản trong Lịch sử; configure còn tự sao lưu dữ liệu thô.
-            backup, config = device.configure({}, progress=self.set_progress)
-        self.config = config
+            return self._export_then_record(device)
+
+    def api_start(self, _body):
+        """Bắt đầu ghi ngay. Máy còn mẫu thì lưu file Excel trước khi xoá."""
+        with self.lock, self.connect() as device:
+            self.set_progress(0, 0)
+            config = device.read_config()
+            if config.state_code in BUSY_STATES:
+                raise Gsp6Error(f"Máy đang ở trạng thái '{config.state}', không cần bắt đầu ghi.")
+            if config.record_count:
+                return self._export_then_record(device)
+            backup, self.config = device.configure(dict(RECORD_NOW), progress=self.set_progress)
+        self.latest = None
+        return {"file": None, "count": 0, "backup": str(backup),
+                "config": self.config.to_dict(), "id": None}
+
+    def _export_then_record(self, device):
+        """Gọi khi đang giữ khoá. Chưa ghi xong file Excel thì không đụng vào dữ liệu trong máy."""
+        config, records = device.download(self.set_progress)
+        item_id = self.history.save(config, records)
+        self.latest = (item_id, config, records)
+        folder = Path(self.save_dir())
+        path = folder / f"{file_stem(config, records)}-{datetime.now():%Y%m%d-%H%M%S}.xlsx"
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(render("xlsx", config, records))
+        except OSError as error:
+            raise Gsp6Error(f"Không lưu được file Excel, chưa xoá gì: {error.strerror}") from None
+        # Đã có file Excel và bản trong Lịch sử; configure còn tự sao lưu dữ liệu thô.
+        backup, self.config = device.configure(dict(RECORD_NOW), progress=self.set_progress)
         return {"file": str(path), "count": len(records), "backup": str(backup),
-                "config": config.to_dict(), "id": item_id}
+                "config": self.config.to_dict(), "id": item_id}
 
     def api_stop(self, _body):
         with self.lock, self.connect() as device:

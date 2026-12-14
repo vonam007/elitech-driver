@@ -1,6 +1,6 @@
 """Phần mềm Linux không chính thức cho data logger Elitech GSP-6 Pro."""
 
-__version__ = "0.3.0"
+__version__ = "0.3.2"
 
 
 class Gsp6Error(Exception):

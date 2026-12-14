@@ -20,7 +20,7 @@ sudo apt install git
 git clone https://github.com/vonam007/elitech-driver.git
 cd elitech-driver
 packaging/build-deb.sh
-sudo apt install ./dist/gsp6pro_0.3.0_all.deb
+sudo apt install ./dist/gsp6pro_0.3.2_all.deb
 ```
 
 Gỡ ra: `sudo apt remove gsp6pro`.
@@ -73,6 +73,14 @@ Muốn **lấy dữ liệu rồi xoá máy** trong một lần: bấm **Xuất E
 dừng ghi (nếu đang ghi), tải dữ liệu, lưu file Excel vào `Tài liệu/GSP-6 Pro/`
 và vào **Lịch sử**, rồi mới xoá. Lưu file lỗi thì không xoá gì.
 
+**Xuất Excel và xoá**, **Đặt lại nhanh** và `gsp6 sync-time` đều chuyển máy sang
+kiểu khởi động **Ghi ngay** để máy ghi tiếp mà không cần bấm nút. Muốn kiểu khác
+thì chọn lại trong **Cài đặt**.
+
+Máy đã dừng hoặc còn trống: bấm **Bắt đầu ghi**. Máy không có lệnh bắt đầu ghi
+riêng, nên app đặt lại máy sang **Ghi ngay**; nếu máy còn mẫu, app lưu file Excel
+trước rồi mới xoá. Xem màn hình máy để chắc là máy đang ghi, cả sau khi rút cáp.
+
 Cài nhiều máy giống nhau: bấm **Lưu mẫu…** ở máy đầu, rồi **Nạp mẫu…** ở máy
 sau và bấm **Lưu cài đặt vào máy**.
 
@@ -102,7 +110,7 @@ gsp6 configure --interval 600 --temp-high 8 --temp-low 2
 gsp6 configure --help             # mọi tuỳ chọn cài đặt
 gsp6 template mau.json            # lưu cài đặt làm mẫu
 gsp6 configure --template mau.json
-gsp6 sync-time                    # đồng bộ giờ (xoá dữ liệu)
+gsp6 sync-time                    # đồng bộ giờ rồi ghi ngay (xoá dữ liệu)
 gsp6 stop                         # dừng ghi
 gsp6 web                          # giao diện trên trình duyệt, tốn ít RAM hơn
 ```

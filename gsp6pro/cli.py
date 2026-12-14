@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import Gsp6Error, __version__
 from .analysis import analyze
+from .config import RECORD_NOW
 from .device import Device, open_device
 from .doctor import report, udev_help
 from .export import columns, write
@@ -88,7 +89,7 @@ def build_parser():
         configure.add_argument(
             flag, dest=key, type=kind, help=help_text, default=argparse.SUPPRESS
         )
-    sync = sub.add_parser("sync-time", help="đồng bộ giờ máy tính (XOÁ dữ liệu trong máy)")
+    sync = sub.add_parser("sync-time", help="đồng bộ giờ rồi ghi ngay (XOÁ dữ liệu trong máy)")
     stop = sub.add_parser("stop", help="dừng ghi")
     for command in (configure, sync, stop):
         command.add_argument("-y", "--yes", action="store_true", help="không hỏi xác nhận")
@@ -238,7 +239,7 @@ def run(args):
             confirm("Dừng ghi?", args.yes)
             print(f"Trạng thái mới: {device.stop().state}")
         else:
-            changes = {}
+            changes = dict(RECORD_NOW) if args.command == "sync-time" else {}
             if getattr(args, "template", None):
                 changes = read_template(args.template)
             changes.update({k: getattr(args, k) for k in OPTIONS if hasattr(args, k)})

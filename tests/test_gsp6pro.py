@@ -1,3 +1,4 @@
+import contextlib
 import importlib.util
 import io
 import json
@@ -11,7 +12,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-from gsp6pro import Gsp6Error, doctor
+from gsp6pro import Gsp6Error, cli, doctor
 from gsp6pro.analysis import analyze, mean_kinetic_temperature
 from gsp6pro.config import build_write_frames, decode_value, encode_value
 from gsp6pro.device import Device
@@ -372,8 +373,51 @@ class WebTest(unittest.TestCase):
             self.assertEqual((saved.parent, saved.suffix, result["count"]), (folder, ".xlsx", 30))
             with zipfile.ZipFile(saved) as book:
                 self.assertIn("xl/worksheets/sheet1.xml", book.namelist())
-            self.assertEqual(Device(fake).read_config().record_count, 0)
+            config = Device(fake).read_config()
+            self.assertEqual((config.record_count, config.start_mode), (0, "now"))
             self.assertEqual(len(app.history.list()), 1)
+
+    def start_app(self, count, state=9):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        fake = FakeTransport(count=count)
+        fake.blocks["info"][37] = state
+        folder = Path(directory.name) / "out"
+        app = App(lambda: Device(fake), History(Path(directory.name) / "h.db"),
+                  save_dir=lambda: folder)
+        return app, fake, folder
+
+    def test_start_saves_excel_when_samples_remain(self):
+        app, fake, folder = self.start_app(count=30)
+        result = app.api_start({})
+        self.assertEqual([str(p) for p in folder.iterdir()], [result["file"]])
+        self.assertEqual((result["count"], len(app.history.list())), (30, 1))
+        config = Device(fake).read_config()
+        self.assertEqual((config.record_count, config.start_mode, config.state_code), (0, "now", 7))
+
+    def test_start_on_empty_device_writes_no_excel(self):
+        app, fake, folder = self.start_app(count=0, state=4)
+        self.assertIsNone(app.api_start({})["file"])
+        self.assertFalse(folder.exists())
+        self.assertEqual(Device(fake).read_config().start_mode, "now")
+
+    def test_start_refuses_busy_device(self):
+        for state in (5, 6, 7, 8):
+            app, fake, folder = self.start_app(count=30, state=state)
+            with self.subTest(state=state), self.assertRaises(Gsp6Error):
+                app.api_start({})
+            self.assertFalse({4, 0xC0} & {frame[4] for frame in fake.sent})
+            self.assertFalse(folder.exists())
+
+    def test_cli_sync_time_records_now(self):
+        fake = FakeTransport(count=3)
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(cli, "open_device", lambda path: Device(fake)), \
+                mock.patch.object(cli, "History", lambda path: History(Path(directory) / "h.db")), \
+                mock.patch("gsp6pro.device.default_backup_dir", lambda: Path(directory)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(cli.main(["sync-time", "-y"]), 0)
+        self.assertEqual(Device(fake).read_config().start_mode, "now")
 
     def test_export_reset_keeps_data_if_file_fails(self):
         with tempfile.TemporaryDirectory() as directory:

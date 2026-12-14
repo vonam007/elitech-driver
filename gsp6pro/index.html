@@ -117,10 +117,11 @@
     <p class="note" id="source"></p>
     <dl id="device"></dl>
     <div class="side-actions">
+      <button id="start" class="full" disabled title="Đặt lại máy sang kiểu Ghi ngay. Máy còn dữ liệu thì lưu file Excel trước khi xoá">Bắt đầu ghi</button>
       <button id="stop" disabled>Dừng ghi</button>
       <button id="reload">Tải lại</button>
-      <button id="exportReset" class="full" disabled title="Tải dữ liệu, lưu file Excel vào thư mục Tài liệu, rồi xoá dữ liệu trong máy">Xuất Excel và xoá</button>
-      <button id="reset" class="full" disabled title="Đồng bộ giờ máy tính, xoá dữ liệu trong máy">Đặt lại nhanh</button>
+      <button id="exportReset" class="full" disabled title="Tải dữ liệu, lưu file Excel vào thư mục Tài liệu, xoá dữ liệu trong máy và ghi đợt mới">Xuất Excel và xoá</button>
+      <button id="reset" class="full" disabled title="Đồng bộ giờ máy tính, xoá dữ liệu trong máy và ghi đợt mới">Đặt lại nhanh</button>
     </div>
   </aside>
 
@@ -524,6 +525,7 @@ function isAlarm(value, column) {
 const visibleColumns = () => !data ? [] :
   data.columns.map((_, i) => i + 1).filter(i => channel === "both" || channel === String(i));
 
+const BUSY_STATES = [5, 6, 7, 8]; // đang trễ, chờ giờ hẹn, đang ghi, tạm dừng
 function renderPanels() {
   const c = data?.config ?? device;
   $("source").textContent = !data ? "" : data.live ? "Dữ liệu từ máy đang cắm" : "Đang xem dữ liệu đã lưu";
@@ -557,6 +559,7 @@ function renderPanels() {
     ]);
   }
   $("stop").disabled = !device || device.state_code !== 7;
+  $("start").disabled = !device || !device.writable || BUSY_STATES.includes(device.state_code);
   $("exportReset").disabled = $("reset").disabled = $("save").disabled = !device || !device.writable;
 }
 
@@ -773,15 +776,27 @@ function save(changes, question) {
   });
 }
 $("exportReset").onclick = () => {
-  if (!confirm("Tải dữ liệu mới nhất, lưu file Excel vào thư mục Tài liệu/GSP-6 Pro, rồi XOÁ toàn bộ dữ liệu trong máy?\n(Máy đang ghi sẽ được dừng trước.)")) return;
-  run("Đang tải, lưu Excel rồi xoá dữ liệu trong máy. Đừng rút máy...", async () => {
-    const result = await api("export_reset");
+  if (!confirm("Tải dữ liệu mới nhất, lưu file Excel vào thư mục Tài liệu/GSP-6 Pro, rồi XOÁ toàn bộ dữ liệu trong máy và chuyển sang Ghi ngay?\n(Máy đang ghi sẽ được dừng trước.)")) return;
+  recordNow("export_reset", "Đang tải, lưu Excel rồi xoá dữ liệu trong máy. Đừng rút máy...");
+};
+$("start").onclick = () => {
+  const count = device.record_count;
+  if (!confirm(count
+    ? `Máy còn ${count} mẫu. Lưu file Excel vào thư mục Tài liệu/GSP-6 Pro, XOÁ dữ liệu trong máy rồi bắt đầu ghi đợt mới?`
+    : "Đồng bộ giờ máy tính và chuyển máy sang Ghi ngay?")) return;
+  recordNow("start", "Đang chuyển máy sang Ghi ngay. Đừng rút máy...");
+};
+// Xoá máy rồi để kiểu Ghi ngay. Trạng thái thật do máy báo, không tự nhận là đã ghi.
+function recordNow(command, message) {
+  run(message, async () => {
+    const result = await api(command);
     setDevice(result.config);
     open(null);
-    say(`Đã lưu ${result.count} mẫu vào ${result.file} và xoá dữ liệu trong máy. Xem lại ở trang Lịch sử.`);
+    say((result.file ? `Đã lưu ${result.count} mẫu vào ${result.file} và xoá dữ liệu trong máy. ` : "")
+      + `Đã chuyển sang Ghi ngay, trạng thái máy: ${result.config.state}.`);
   });
-};
-$("reset").onclick = () => save({}, "Đồng bộ giờ máy tính và XOÁ toàn bộ dữ liệu trong máy?");
+}
+$("reset").onclick = () => save({ start_mode: "now" }, "Đồng bộ giờ máy tính, XOÁ toàn bộ dữ liệu trong máy và chuyển sang Ghi ngay?");
 form.onsubmit = event => {
   event.preventDefault();
   if (!device?.writable) return;
